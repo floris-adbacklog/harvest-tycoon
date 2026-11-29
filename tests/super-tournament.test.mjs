@@ -81,7 +81,8 @@ test('supabase/super-tournament.sql: own tables for farm-api only, the score fro
  // Random plans (3 Nov 2026, the owner): up to 3 a week, any minute of the day, 24 to 48 hours, waiting while another runs.
  assert.match(sql,/\(\('x'\|\|substr\(md5\(p_plan::text\|\|p_week::text\|\|'m'\|\|d\),1,8\)\)::bit\(32\)::bigint%1440\)/);
  assert.match(sql,/24\+\(\('x'\|\|substr\(md5\(p_plan::text\|\|p_week::text\|\|'h'\|\|d\),1,8\)\)::bit\(32\)::bigint%25\)::integer/);
- assert.match(sql,/where not \(e->>'kind'=any\(coalesce\(recent,'\{\}'\)\)\) order by random\(\) limit 1;/,'never one of the last three kinds');
+ assert.match(sql,/order by \(select count\(\*\) from public\.harvest_tournaments t where t\.kind=e->>'kind'\),e->>'kind'=any\(coalesce\(recent,'\{\}'\)\),random\(\) limit 1;/,'every kind its turn, then never one of the last three');
+ assert.match(sql,/nullif\(greatest\(coalesce\(\(pick->>'from'\)::integer,1\),1\),1\)/,'the News only for farmers at the kind\'s level');
 });
 
 test('farm-api: its two requests, the admin\'s only for the superadmin, News with the finish flag in every language',async()=>{
@@ -99,7 +100,8 @@ test('farm-api: its two requests, the admin\'s only for the superadmin, News wit
  assert.throws(()=>validatePlan({kind:'harvest',hours:2,weekday:7,atMinute:0}),/day of the week/);
  assert.equal(validatePlan({kind:'harvest',hours:2,weekday:3,atMinute:556}).atMinute,556,'Wednesday 09:16 UTC');
  const random=validatePlan({kind:'random',perWeek:3});
- assert.deepEqual([random.kind,random.perWeek,random.pool.length],['random',3,12]);
+ assert.deepEqual([random.kind,random.perWeek,random.pool.length],['random',3,17]);
+ assert.deepEqual(random.pool.filter(p=>p.from>1).map(p=>[p.kind,p.from]),[['vegetables',3],['autumn',13],['fruit',20],['village',100],['harbour',200]]);
  assert.throws(()=>validatePlan({kind:'random',perWeek:4}),/1 to 3 tournaments a week/);
  assert.equal(validateTournament({kind:'random',hours:24,recent:[]},()=>0).kind,'harvest','a random start takes a kind from the pool');
 });

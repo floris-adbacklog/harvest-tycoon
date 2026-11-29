@@ -199,8 +199,9 @@ begin
    if slot is null then continue; end if;
    if exists(select 1 from public.harvest_tournaments where settled_at is null and stopped_at is null and ends_at>now()) then continue; end if;
    select array_agg(kind) into recent from (select kind from public.harvest_tournaments order by starts_at desc limit 3) r;
-   select e into pick from jsonb_array_elements(coalesce(p.pool,'[]'::jsonb)) e where not (e->>'kind'=any(coalesce(recent,'{}'))) order by random() limit 1;
-   if pick is null then select e into pick from jsonb_array_elements(coalesce(p.pool,'[]'::jsonb)) e order by random() limit 1; end if;
+   -- Every kind its turn (29 Nov 2026): the kind that ran least, then one not among the last three, then by chance.
+   select e into pick from jsonb_array_elements(coalesce(p.pool,'[]'::jsonb)) e
+    order by (select count(*) from public.harvest_tournaments t where t.kind=e->>'kind'),e->>'kind'=any(coalesce(recent,'{}')),random() limit 1;
    v_kind:=coalesce(pick->>'kind',p.kind);v_pick:=null;v_title:=coalesce(pick->>'title',p.title);v_scoring:=coalesce(pick->'scoring',p.scoring);
    if v_kind='random' then continue; end if;
    update public.harvest_tournament_plans set last_start=slot where id=p.id;
@@ -208,7 +209,7 @@ begin
     values(v_kind,v_pick,v_title,v_scoring,p.settings,now(),now()+make_interval(hours=>len),p.created_by) returning id into tid;
    if p.news?'body' then
     insert into public.player_notices(player_id,kind,body,expires_at,texts,min_level,no_portals)
-     values(null,'news',left(p.news->>'body',400),now()+make_interval(hours=>len),p.news->'texts',null,false);
+     values(null,'news',left(p.news->>'body',400),now()+make_interval(hours=>len),p.news->'texts',nullif(greatest(coalesce((pick->>'from')::integer,1),1),1),false);
    end if;
    continue;
   end if;

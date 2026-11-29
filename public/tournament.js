@@ -33,10 +33,12 @@ export const TOURNAMENT_KINDS=Object.freeze({
 // how: what a farmer does to score, in one sentence (the wiki lists every kind with it, 3 Nov 2026, the owner: "zet in wiki welke soorten
 // tournamenten er zijn voor spelers en wat ze concreet moeten doen").
 // Random (3 Nov 2026, the owner: "start er random 3 per week van 24 uur, met normale prijspot, random tournament soort, elke keer een
-// ander"): a plan or a start may name 'random'; it then takes one of these, every one open to everyone from level 1 and needing no
-// crop or good chosen, and never one of the last three tournaments' kinds (supabase/super-tournament.sql harvest_tournament_autostart).
+// ander"): a plan or a start may name 'random'; it then takes one of these, every one needing no crop or good chosen, and never one of
+// the last three tournaments' kinds (supabase/super-tournament.sql harvest_tournament_autostart). Since 29 Nov 2026 (the owner: every
+// kind its turn before one comes back, the village's and the harbour's too, open only for who has them) a plan takes the kind that ran
+// least, and the pool has the kinds from a later level too, with their level (from): the News goes only to farmers at that level.
 export const TOURNAMENT_RANDOM='random';
-export const TOURNAMENT_POOL=Object.freeze(Object.entries(TOURNAMENT_KINDS).filter(([,k])=>k.from===1&&!k.pick).map(([kind,k])=>Object.freeze({kind,title:k.title,scoring:k.score})));
+export const TOURNAMENT_POOL=Object.freeze(Object.entries(TOURNAMENT_KINDS).filter(([,k])=>!k.pick).map(([kind,k])=>Object.freeze({kind,title:k.title,scoring:k.score,from:k.from})));
 export function tournamentRandom(recent=[],random=Math.random){
  const fresh=TOURNAMENT_POOL.filter(p=>!recent.includes(p.kind)),from=fresh.length?fresh:TOURNAMENT_POOL;
  return from[Math.floor(random()*from.length)%from.length];

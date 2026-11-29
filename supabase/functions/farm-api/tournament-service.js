@@ -138,7 +138,7 @@ async function manage(admin,body,user,now){
   const ends=new Date(now+c.hours*HOUR_MS).toISOString();
   const made=await admin.from('harvest_tournaments').insert({kind:c.kind,pick:c.pick,title:c.title,scoring:c.scoring,settings:c.settings,starts_at:iso,ends_at:ends,created_by:user.id}).select().single();
   if(made.error)throw made.error;
-  if(body.news!==false){const posted=await admin.from('player_notices').insert({player_id:null,kind:'news',body:TOURNAMENT_NEWS.body,expires_at:ends,texts:TOURNAMENT_NEWS.texts,min_level:null,no_portals:false});if(posted.error)console.error('Tournament news failed',posted.error.message);}
+  if(body.news!==false){const posted=await admin.from('player_notices').insert({player_id:null,kind:'news',body:TOURNAMENT_NEWS.body,expires_at:ends,texts:TOURNAMENT_NEWS.texts,min_level:TOURNAMENT_KINDS[c.kind].from>1?TOURNAMENT_KINDS[c.kind].from:null,no_portals:false});if(posted.error)console.error('Tournament news failed',posted.error.message);}
   return {tournament:shape(made.data,now)};
  }
  if(body.command==='stop'){
