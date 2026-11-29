@@ -125,7 +125,13 @@ export function createRetentionUI({state,runAction,onChange,notify,getCrop,itemL
    const asking=ask.open(Date.now())&&quotes.plant.count>0&&state.coins>=quotes.plant.total;if(!asking)ask.stop();
    // The crop you plant as a tappable chip, the four coin jobs as tiles (picture, price, fields), the fuel rule in one
    // small line, then the diamond work (5 Oct 2026: everything on one phone screen, in the game's own colours).
-   const empty={plant:state.plots.some(p=>!p.crop)?'Not enough coins':'No empty fields',water:'Nothing to water · water right after planting',tend:'Nothing ready for care yet · it opens after 15% of the growing time',harvest:'Nothing ready yet'};
+   // How long until the next harvest or care moment, counting down (29 Nov 2026, a farmer: see it in the tractor without looking at
+   // the fields): the tick (tractorWaits) moves the time; the tile renders again once the moment comes.
+   const now=farmNow(),growing=state.plots.filter(p=>p.crop&&p.readyAt>now);
+   const nextReady=growing.length?Math.min(...growing.map(p=>p.readyAt)):0;
+   const caring=growing.filter(p=>!p.tended&&(p.careAt??p.plantedAt)>now),nextCare=caring.length?Math.min(...caring.map(p=>p.careAt??p.plantedAt)):0;
+   const wait=at=>`<b data-tractor-wait="${at}">${formatDuration(at-now)}</b>`;
+   const empty={plant:state.plots.some(p=>!p.crop)?'Not enough coins':'No empty fields',water:'Nothing to water · water right after planting',tend:nextCare?`Extra care in ${wait(nextCare)}`:'Nothing ready for care yet · it opens after 15% of the growing time',harvest:nextReady?`Ready in ${wait(nextReady)}`:'Nothing ready yet'};
    // The fuel's formula in a fold (18 Oct 2026, the window shell); the rule that matters shows: by hand is free. The fold stays open.
    keepFolds($('utility-content'),`<button type="button" class="tractor-seed" data-tractor-crop>${art(crop)}<span><small>Planting</small><strong>${CROPS[crop].name}</strong></span><em>${art('coins')}${seedCost(state,crop)} per field</em><i data-lucide="chevron-right" data-line-icon></i></button><div class="tractor-tiles">${[['plant',crop,`Plant ${CROPS[crop].name}`],['water','water','Water'],['tend','care','Extra care'],['harvest','harvest','Harvest']].map(([mode,icon,label])=>{const q=quotes[mode];if(mode==='plant'&&asking)return askTile(crop,CROPS[crop].name,q);return `<button class="tractor-tile" data-tractor="${mode}" ${!q.count||state.coins<q.total?'disabled':''}><span class="tractor-tile-art">${art(icon)}</span>${q.count?`<span class="tractor-job-cost">${art('coins')}${q.total}</span>`:''}<strong>${label}</strong><small>${q.count?`${q.count} ${q.count===1?'field':'fields'}${q.seeds?` · ${q.fuel} fuel + ${q.seeds} seeds`:''}${mode==='water'?` · ${waterLeft(q)} left to water`:''}`:empty[mode]}</small></button>`;}).join('')}${fertilizeTile(quotes.fertilize)}</div><details class="fold tractor-fuel" data-fold="tractor-fuel"><summary><span>By hand is always free.</span><span class="fold-more">How it works</span></summary><p class="tractor-foot">Fuel: ${TRACTOR_FUEL_BASE} coins a job + ${Math.round(TRACTOR_FUEL_SHARE*100)}% of the crop's usual price per field, at least ${TRACTOR_FUEL_PER_FIELD}. Fertilize uses none.</p></details>${diamondWork(crop)}`);
    document.querySelector('[data-tractor-crop]').onclick=()=>toSeeds(false);
@@ -305,7 +311,7 @@ export function createRetentionUI({state,runAction,onChange,notify,getCrop,itemL
  }
  function waterLeft(q){return formatDuration(Math.max(0,Math.min(...q.ids.map(id=>waterUntil(state.plots[id])))-farmNow()));}
  // Redraw when a field changes state, and every minute (every second in the last minute) while water is still possible.
- function fieldStatus(){const now=farmNow(),shift=state.tractorShift;return (shift?`${shift.done}:${Math.ceil((shift.endsAt-now)/60000)}|`:'')+state.plots.map(p=>{if(!p.crop)return 'empty';if(p.readyAt<=now)return 'ready';const f=p.fertilized?'+f':'';if(p.watered)return 'watered'+f;if(!canWater(p,now))return 'growing'+f;const left=waterUntil(p)-now;return `water:${left<60000?Math.ceil(left/1000):Math.ceil(left/60000)}${f}`;}).join(',')+`|${state.inventory?.fertilizer??0}`;}
+ function fieldStatus(){const now=farmNow(),shift=state.tractorShift;return (shift?`${shift.done}:${Math.ceil((shift.endsAt-now)/60000)}|`:'')+state.plots.map(p=>{if(!p.crop)return 'empty';if(p.readyAt<=now)return 'ready';const f=(p.fertilized?'+f':'')+(!p.tended&&now>=(p.careAt??p.plantedAt)?'+c':'');if(p.watered)return 'watered'+f;if(!canWater(p,now))return 'growing'+f;const left=waterUntil(p)-now;return `water:${left<60000?Math.ceil(left/1000):Math.ceil(left/60000)}${f}`;}).join(',')+`|${state.inventory?.fertilizer??0}`;}
  function tick(){
   // A night shift round that came due while the game is open: worked out here too, as the server will (settleShift is pure).
   const shift=state.tractorShift;if(shift&&shift.done<=SHIFT_ROUNDS&&shift.startedAt+shift.done*SHIFT_ROUND_MS<=farmNow()){settleShift(state,farmNow());onChange();refresh();}
@@ -315,6 +321,7 @@ export function createRetentionUI({state,runAction,onChange,notify,getCrop,itemL
   // A helping hand stop a challenge waits for is ready again: its time goes (Plan F, 13 Oct 2026).
   if($('today-dialog').open&&tab==='challenges'&&featureUnlocked(state,'challenges')&&waitKey(dailyTasks(state,farmNow()))!==lastWaits)renderToday();
   if($('utility-dialog').open&&utility==='tractor'&&lastFieldStatus!==fieldStatus())renderUtility();
+  else document.querySelectorAll('[data-tractor-wait]').forEach(b=>{b.textContent=formatDuration(Math.max(0,Number(b.dataset.tractorWait)-farmNow()));});
  }
  // A tap anywhere else in the tractor's window (Water, the crop chip, an empty spot) or closing it puts the Plant tile back.
  $('utility-dialog').addEventListener('click',e=>{if(utility==='tractor'&&ask.open(Date.now())&&!e.target.closest?.('[data-tractor-ask],[data-tractor="plant"]')){ask.stop();renderUtility();}});
