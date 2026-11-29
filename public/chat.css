@@ -395,6 +395,7 @@ span.chat-avatar{cursor:default}
 .chat-pick .chat-avatar{width:36px;height:36px;cursor:pointer}
 .chat-pick.is-active,.chat-pick:hover{background:#f3ebdf}
 .chat-pick-note{padding:9px 10px;color:#8a7c6a;font:400 13.5px/1.35 'DM Sans',sans-serif}
+.chat-text .chat-name{display:inline;min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;line-height:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .chat-text .chat-mention{display:inline;min-width:0;min-height:0;margin:0 1px;padding:0 5px;border:0;border-radius:7px;background:#e8f0dc;color:#3f6b33;font:inherit;font-weight:700;line-height:inherit;cursor:pointer}
 .chat-text .chat-mention.is-me{background:#fbe3a6;color:#6f4510}
 .chat-msg.is-mention{background:#fff4d6}

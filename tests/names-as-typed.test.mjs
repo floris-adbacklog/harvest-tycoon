@@ -142,7 +142,10 @@ test('every place a name reaches the screen uses the shared way (the screens abo
  // The chat.
  has('src/chat-ui.js',/data-profile="\$\{esc\(id\)\}" translate="no" aria-label="\$\{esc\(ownText\(label,\[name\]\)\)\}"/,'a profile button');
  for(const card of ['asks for','is now the top farmer of the week.','was removed from the family.','is now a member.'])has('src/chat-ui.js',new RegExp(`ownLine\\(\`?[^)]*${card.replace(/\./g,'\\.')}`),`the "${card}" card`);
- has('src/chat-ui.js',/<p class="chat-text">\$\{ownLine\(text,\[m\.sender_name\]\)\}<\/p>/,'a new rank');
+ has('src/chat-ui.js',/<p class="chat-text">\$\{nameLink\(ownLine\(text,\[m\.sender_name\]\),m\.sender_name,m\.sender\)\}<\/p>/,'a new rank');
+ // The name in a family card is a button to the profile (29 Nov 2026), still as typed: translate="no", escaped like the line around it.
+ has('src/chat-ui.js',/data-profile="\$\{esc\(id\)\}" translate="no">\$\{n\}<\/button>/,'a name in a family card');
+ for(const card of ['left the family.'])has('src/chat-ui.js',new RegExp(`ownLine\\(\`?[^)]*${card.replace(/\./g,'\\.')}`),`the "${card}" card`);
  has('src/chat-ui.js',/<strong>\$\{ownWords\(t\.otherName\)\}\$\{t\.otherVip\?VIP:''\}<\/strong>/,'a private chat in the list');
  has('src/chat-ui.js',/<strong>\$\{ownWords\(p\.username\)\}<\/strong><small>Level \$\{esc\(p\.level\)\}\$\{p\.family\?` · \$\{ownWords\(p\.family\.name\)\}`:''\}<\/small>/,'a farmer found');
  has('src/chat-ui.js',/ownLine\(n\.body,noticeNames\(n\.body\)\)/,'farm-api\'s notices with names');

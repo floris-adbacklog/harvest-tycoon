@@ -173,6 +173,14 @@ export async function handleFamily({admin,body,row,state,player,username}){
    globalThis.EdgeRuntime?.waitUntil?.(card);
   }
  }
+ // A farmer who leaves shows the same way (29 Nov 2026, a farmer: joins, ranks and removals had a card, leaving none): meta.left.
+ if(writeFarm&&body.action.type==='family_leave'){
+  const own=before.members?.find(m=>m.player_id===player&&!m.left_at);
+  if(own?.family_id){
+   const card=admin.from('chat_messages').insert({channel:`family:${own.family_id}`,sender:player,sender_name:username??'A farmer',body:'Left the family',kind:'kick',meta:{role:own.role,left:true}}).then(()=>{},()=>{});
+   globalThis.EdgeRuntime?.waitUntil?.(card);
+  }
+ }
  // A successful action sets online status through the existing commit function.
  if(writeFarm){const p=context.players.find(p=>p.player_id===player);if(p){p.level=levelOf(state);p.last_active_at=new Date(now).toISOString();}else context.players.push({player_id:player,username,level:levelOf(state),last_active_at:new Date(now).toISOString()});}
  return response(context,result,failed,writeFarm);

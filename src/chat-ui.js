@@ -296,25 +296,28 @@ const keepRecent=name=>{if(!name||!messages.length)return;recent.delete(name);re
  }
  // A new rank in the family (supabase/family-rank-chat.sql): a card with the rank's badge, a promotion in the warm colour, a
  // demotion in grey.
+ // A name in a family card opens that farmer's profile (29 Nov 2026, a farmer asked for it), as a mention does; the rest of the line
+ // stays the translated sentence.
+ const nameLink=(line,name,id)=>{const n=esc(name);return id&&n&&line.includes(n)?line.replace(n,`<button type="button" class="chat-name" data-profile="${esc(id)}" translate="no">${n}</button>`):line;};
  const RANK_ORDER={member:1,honorary:2,coleader:3,leader:4};
  const RANK_TEXT={leader:'{0} is now the leader.',coleader:'{0} is now a co-leader.',honorary:'{0} is now an honorary member.',member:'{0} is now a member.'};
  function rankRow(m){
   const {from,to}=m.meta??{},up=(RANK_ORDER[to]??0)>=(RANK_ORDER[from]??0),text=(RANK_TEXT[to]??'{0} is now a member.').replace('{0}',m.sender_name);
-  return `<li class="chat-request chat-rank${up?'':' is-given'}" data-id="${esc(m.id)}"><div class="chat-request-top"><span class="chat-request-label">${art('family-members')}${up?'Promoted':'Demoted'}</span><time datetime="${esc(m.created_at)}" title="${esc(exact(m.created_at))}">${ago(m.created_at)}</time></div><div class="chat-request-body"><span class="chat-request-art">${art(`family-rank-${RANK_ORDER[to]?to:'member'}`)}</span><div><p class="chat-text">${ownLine(text,[m.sender_name])}</p></div></div></li>`;
+  return `<li class="chat-request chat-rank${up?'':' is-given'}" data-id="${esc(m.id)}"><div class="chat-request-top"><span class="chat-request-label">${art('family-members')}${up?'Promoted':'Demoted'}</span><time datetime="${esc(m.created_at)}" title="${esc(exact(m.created_at))}">${ago(m.created_at)}</time></div><div class="chat-request-body"><span class="chat-request-art">${art(`family-rank-${RANK_ORDER[to]?to:'member'}`)}</span><div><p class="chat-text">${nameLink(ownLine(text,[m.sender_name]),m.sender_name,m.sender)}</p></div></div></li>`;
  }
  // A new top farmer of the week (supabase/family-top-chat.sql, checked once an hour): the crown and their chest points.
  function topRow(m){
   const points=Number(m.meta?.points)||0;
-  return `<li class="chat-request chat-top-farmer" data-id="${esc(m.id)}"><div class="chat-request-top"><span class="chat-request-label">${art('family-members')}Top farmer</span><time datetime="${esc(m.created_at)}" title="${esc(exact(m.created_at))}">${ago(m.created_at)}</time></div><div class="chat-request-body"><span class="chat-request-art">${art('family-rank-top')}</span><div><p class="chat-text">${ownLine(`${m.sender_name} is now the top farmer of the week.`,[m.sender_name])}</p>${points?`<small class="chat-request-status">${esc(`${points} points`)}</small>`:''}</div></div></li>`;
+  return `<li class="chat-request chat-top-farmer" data-id="${esc(m.id)}"><div class="chat-request-top"><span class="chat-request-label">${art('family-members')}Top farmer</span><time datetime="${esc(m.created_at)}" title="${esc(exact(m.created_at))}">${ago(m.created_at)}</time></div><div class="chat-request-body"><span class="chat-request-art">${art('family-rank-top')}</span><div><p class="chat-text">${nameLink(ownLine(`${m.sender_name} is now the top farmer of the week.`,[m.sender_name]),m.sender_name,m.sender)}</p>${points?`<small class="chat-request-status">${esc(`${points} points`)}</small>`:''}</div></div></li>`;
  }
  // A farmer removed from the family (farm-api family-service.js): in grey, with the rank they had and who removed them.
  function kickRow(m){
-  const {role,by}=m.meta??{},badge=['leader','coleader','honorary'].includes(role)?role:'member';
-  return `<li class="chat-request chat-kick is-given" data-id="${esc(m.id)}"><div class="chat-request-top"><span class="chat-request-label">${art('family-members')}Removed</span><time datetime="${esc(m.created_at)}" title="${esc(exact(m.created_at))}">${ago(m.created_at)}</time></div><div class="chat-request-body"><span class="chat-request-art">${art(`family-rank-${badge}`)}</span><div><p class="chat-text">${ownLine(`${m.sender_name} was removed from the family.`,[m.sender_name])}</p>${by?`<small class="chat-request-status">${ownLine(`Removed by ${by}`,[by])}</small>`:''}</div></div></li>`;
+  const {role,by,left}=m.meta??{},badge=['leader','coleader','honorary'].includes(role)?role:'member';
+  return `<li class="chat-request chat-kick is-given" data-id="${esc(m.id)}"><div class="chat-request-top"><span class="chat-request-label">${art('family-members')}${left?'Left':'Removed'}</span><time datetime="${esc(m.created_at)}" title="${esc(exact(m.created_at))}">${ago(m.created_at)}</time></div><div class="chat-request-body"><span class="chat-request-art">${art(`family-rank-${badge}`)}</span><div><p class="chat-text">${nameLink(ownLine(left?`${m.sender_name} left the family.`:`${m.sender_name} was removed from the family.`,[m.sender_name]),m.sender_name,m.sender)}</p>${by?`<small class="chat-request-status">${nameLink(ownLine(`Removed by ${by}`,[by]),by,m.meta?.by_id)}</small>`:''}</div></div></li>`;
  }
  // A new member of the family (supabase/family-join-chat.sql): the member badge and "… is now a member.", in the warm colour.
  function joinRow(m){
-  return `<li class="chat-request chat-join" data-id="${esc(m.id)}"><div class="chat-request-top"><span class="chat-request-label">${art('family-members')}New member</span><time datetime="${esc(m.created_at)}" title="${esc(exact(m.created_at))}">${ago(m.created_at)}</time></div><div class="chat-request-body"><span class="chat-request-art">${art('family-rank-member')}</span><div><p class="chat-text">${ownLine(`${m.sender_name} is now a member.`,[m.sender_name])}</p></div></div></li>`;
+  return `<li class="chat-request chat-join" data-id="${esc(m.id)}"><div class="chat-request-top"><span class="chat-request-label">${art('family-members')}New member</span><time datetime="${esc(m.created_at)}" title="${esc(exact(m.created_at))}">${ago(m.created_at)}</time></div><div class="chat-request-body"><span class="chat-request-art">${art('family-rank-member')}</span><div><p class="chat-text">${nameLink(ownLine(`${m.sender_name} is now a member.`,[m.sender_name]),m.sender_name,m.sender)}</p></div></div></li>`;
  }
  // The words of a message as written (translate="no"), with its wiki links and mentions as chips (3 Oct 2026, src/chat-rich.js). A wiki
  // chip shows the book and the spot's title as How to play heads it (wiki-content.js wikiSectionTitle: a section, a building, a crop or
