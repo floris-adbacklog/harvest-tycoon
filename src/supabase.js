@@ -20,7 +20,8 @@ export const portalClient=storageKey=>isConfigured?createClient(url,key,{auth:{p
 export function useClient(client){supabase=client;}
 // Which of Google / Facebook sign-in are switched on in Supabase (an empty list until they are).
 export const socialProviders=()=>isConfigured?enabledProviders({url,key}):Promise.resolve([]);
-export const validUsername=value=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9 _-]{2,19}$/.test(value.trim());
+// Latin letters with their accents too (29 Nov 2026, a Czech farmer could not save a name with ř): farm-api nameValid is the same.
+export const validUsername=value=>typeof value==='string'&&/^[\p{Script=Latin}0-9][\p{Script=Latin}\p{M}0-9 _-]{2,19}$/u.test(value.normalize('NFC').trim());
 export function cloudError(error){
  if(error?.code==='invalid_credentials')return 'The email address or password is incorrect.';
  if(error?.code==='email_not_confirmed')return 'Please confirm your email address using the link in your inbox.';

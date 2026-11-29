@@ -28,7 +28,9 @@ import {FAMILY_EMBLEM_UPLOAD_COST,customEmblemPath,NO_EVENT_ACTIONS,setXpWeekend
 // x-client-info), or a kept preflight fails for those 2 hours; tests/cors-max-age.test.mjs checks it against the installed supabase-js.
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Max-Age':'7200','Cache-Control':'no-store'};
 const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json'}});
-const nameValid=(value:unknown)=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9 _-]{2,19}$/.test(value.trim());
+// Latin letters with their accents too, as written (NFC) (29 Nov 2026, a Czech farmer could not save a name with ř); no other
+// scripts, so no name can look like another farmer's in Cyrillic or Greek letters. src/supabase.js validUsername is the same.
+const nameValid=(value:unknown)=>typeof value==='string'&&/^[\p{Script=Latin}0-9][\p{Script=Latin}\p{M}0-9 _-]{2,19}$/u.test(value.normalize('NFC').trim());
 // Farmer names are unique, whatever the capitals (supabase/unique-farmer-names.sql). A new farm whose chosen name was taken in the
 // meantime gets the first free "Name 2", "Name 3"… so it always opens.
 const nameFree=async(admin:any,name:string)=>{const {data,error}=await admin.rpc('username_available',{p_name:name});if(error)throw error;return data===true;};
@@ -209,7 +211,7 @@ Deno.serve(async(req)=>{
   let profile=profileResponse.data;
   // A farmer who signed in with Facebook or Google brings no name: they get a friendly one ("Sunny Acres 4821"), as an email
   // sign-up without a name does, and go straight to their farm. Settings invites them to make it their own.
-  const chosen=profile?.username??(nameValid(user.user_metadata?.username)?user.user_metadata.username.trim():randomPlayerName());
+  const chosen=profile?.username??(nameValid(user.user_metadata?.username)?user.user_metadata.username.normalize('NFC').trim():randomPlayerName());
   const username=profile?.username??await freeName(admin,chosen);
   // Where and on what the farm was opened, for the admin dashboard (admin-analytics-service.js): runs beside the load, never holds it up.
   // 13 Oct 2026: and on what (platform: the page's own word, checked against the user agent and the account's portal, admin-analytics-service.js platformOf).
@@ -240,7 +242,7 @@ Deno.serve(async(req)=>{
   }
   if(body.operation==='rename'){
    if(!nameValid(body.username))return reply({error:'Use 3–20 letters, numbers, spaces, underscores or hyphens.'},400);
-   const wanted=body.username.trim(),own=profile?.username?.trim().toLowerCase()===wanted.toLowerCase();
+   const wanted=body.username.normalize('NFC').trim(),own=profile?.username?.trim().toLowerCase()===wanted.toLowerCase();
    if(!own&&!(await nameFree(admin,wanted)))return reply({error:'That farmer name is taken. Try another one.'},409);
    const renamed=await admin.from('player_stats').update({username:wanted}).eq('player_id',user.id).select('player_id,username,currency,level,avatar_id').single();
    if(renamed.error?.code==='23505')return reply({error:'That farmer name is taken. Try another one.'},409);
