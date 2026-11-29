@@ -805,7 +805,16 @@ const BODIES={
   +section('Coins for diamonds',`<p>In Power-ups: ${number(COIN_PACK.perLevel)} coins for every level of your farm (${number(COIN_PACK.perLevel*10)} at level 10, ${number(COIN_PACK.perLevel*50)} at level 50) for ${COIN_PACK.cost} diamonds, as often as you like.</p>`)
   +section('Boosts',`<p>${h.lvl(FEATURE_LEVELS.boosts)} Boosts in the diamond shop. Buying a timed boost again adds the time after it.</p>`
    // The Double XP weekend (27 Oct 2026, farm-state.js xpWeekend): the rule in two lines, where the boosts are.
-   +`<p>Now and then there is a Double XP weekend: every farmer earns double XP, from level 1. Double XP is not for sale while it runs. Your own Double XP never adds to it: what you have left, or get from a gift or a chest, starts when the weekend is over.</p>`+dual(table(['Boost','What it does','Diamonds'],boosts),boostCards))
+   +`<p>Now and then there is a Double XP weekend: every farmer earns double XP, from level 1. Double XP is not for sale while it runs. Your own Double XP never adds to it: what you have left, or get from a gift or a chest, starts when the weekend is over.</p>`+dual(table(['Boost','What it does','Diamonds'],boosts),boostCards)
+   // Where each boost works (29 Nov 2026, a farmer: players keep asking; Double harvest does nothing for the Village fields), from the
+   // rules: harvestQuantity (the farm's fields and trees), marketSaleValue and the delivery/depot bonus, useBoost's crops and production.
+   +facts([
+    ['double-xp',BOOSTS.xp.name,'Doubles the XP of everything you do: on the farm, in the village and in the harbour.'],
+    ['double-harvest',BOOSTS.harvest.name,'Doubles the crops from your farm’s fields and trees. Not the Village fields: they are a building that makes batches.'],
+    ['double-coins',BOOSTS.coins.name,'Doubles the coins from the Market (in the village and the harbour too), the Valley Market, the shipping bin, delivery orders and the Trade Depot. Not quests, chores, ships or villagers’ requests.'],
+    ['seeds',BOOSTS.crops.name,'Makes every growing crop on your farm’s fields and trees ready. Not the Village fields, fish or batches.'],
+    ['boost',BOOSTS.production.name,'Makes every running batch ready, on the farm and in the village (the Village fields too). Not the Factory or the harbour’s places.']
+   ]))
   +section('VIP',`<p>VIP gives 10% faster crops, 10% faster production, 5% more coins at the market and double daily rewards. Buying again adds time; it never gets stronger.</p>`+table(['Plan','Diamonds'],vip))
   // The App Store's sentence is a text of its own (Oct 2026), so the website's and Google Play's keep their translations. On Kongregate
   // (Kreds, 15 Oct 2026) the prices are Kongregate's own, in Kreds: no euro table, and the pass is in its own section.

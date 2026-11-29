@@ -1884,3 +1884,6 @@ html[data-portal] .feedback-copy{display:none!important}
 /* The jump by hundreds under a board of more than ten pages (30 Oct 2026, the top 1000). */
 #leaderboard-dialog .leaderboard-pages{flex-wrap:wrap}
 #leaderboard-dialog .leaderboard-jump{min-height:38px;padding:4px 10px;border:2px solid var(--btn-second-line,#d9c7a4);border-radius:12px;background:var(--btn-second,#f7f0e3);color:var(--btn-second-text,#5b4520);font:700 13px 'DM Sans',sans-serif}
+/* Sort what is in stock (29 Nov 2026): three small buttons above the cards, the chosen one filled. */
+#market-items .market-sort{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+#market-items .market-sort .small-button.is-on{background:#3f6b33;border-color:#3f6b33;color:#fff}
