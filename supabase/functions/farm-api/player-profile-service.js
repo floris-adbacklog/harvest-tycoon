@@ -1,13 +1,13 @@
 import {playerAvatar} from './player-avatars.js';
 import {isRecentlyActive} from './presence.js';
-import {CROPS,ITEMS,MASTERY_TIERS,worldTwoItem,otherWorldItem,wornLook,seasonBadges,visitView,levelOf} from './farm-state.js';
+import {CROPS,ITEMS,MASTERY_TIERS,worldTwoItem,worldThreeItem,otherWorldItem,wornLook,seasonBadges,visitView,levelOf} from './farm-state.js';
 import {isAdminAddress} from './admin-service.js';
 
 const cropKeys=Object.keys(CROPS),goodKeys=Object.keys(ITEMS).filter(key=>!Object.hasOwn(CROPS,key)&&!ITEMS[key].heirloom&&!otherWorldItem(key));   // the farm's goods, not World II's or III's
 // The profile's stat pages (src/player-profiles.js): the same public numbers as the leaderboards, coins included (the "Most coins"
 // board already shows them). Diamonds and the rest of the account stay private.
 // 20 Oct 2026: the village page ("In the village") reads Villagers helped and Village events (supabase/world-two-leagues-a.sql).
-const metrics=['harvested_crops','goods_produced','items_sold','deliveries','badges','farm_fields','building_upgrades','best_streak','events_finished','chores_done','helping_rounds','estate_projects','quests_done','currency','villagers_helped','village_events_finished'];
+const metrics=['harvested_crops','goods_produced','items_sold','deliveries','badges','farm_fields','building_upgrades','best_streak','events_finished','chores_done','helping_rounds','estate_projects','quests_done','currency','villagers_helped','village_events_finished','ships_sent','harbour_events_finished'];
 export const PLAYER_PUBLIC_FIELDS=['player_id','username','level','last_active_at','vip_expires_at','avatar_id','look',...metrics,'goods_made',...cropKeys.map(key=>`harvested_${key}`)].join(',');
 const number=value=>Number.isFinite(Number(value))?Math.max(0,Math.floor(Number(value))):0;
 export const escapePlayerSearch=value=>value.replace(/[\\%_]/g,'\\$&');
@@ -49,7 +49,9 @@ export async function handlePlayerDirectory({admin,body,player,now=Date.now()}){
  });
  return respond({playerProfile:{...summary(row,families,now),...await accountOf(admin,row.player_id).then(a=>({memberSince:a.since,...(a.admin?{noVisit:true}:{})})),lastOnline:Date.parse(row.last_active_at)||null,stats:{...Object.fromEntries(metrics.map(key=>[key,number(row[key])])),goods_kinds:goodKeys.filter(key=>number(row.goods_made?.[key])>0).length,
   // Village goods made (20 Oct 2026): every World II good in goods_made, packed lunches included; the client never gets goods_made.
-  village_goods:Object.entries(row.goods_made??{}).filter(([k])=>worldTwoItem(k)).reduce((n,[,v])=>n+number(v),0)},harvests:Object.fromEntries(cropKeys.map(key=>[key,number(row[`harvested_${key}`])])),badges,
+  village_goods:Object.entries(row.goods_made??{}).filter(([k])=>worldTwoItem(k)).reduce((n,[,v])=>n+number(v),0),
+  // The harbour page (29 Nov 2026): every World III good in goods_made.
+  harbour_goods:Object.entries(row.goods_made??{}).filter(([k])=>worldThreeItem(k)).reduce((n,[,v])=>n+number(v),0)},harvests:Object.fromEntries(cropKeys.map(key=>[key,number(row[`harvested_${key}`])])),badges,
   // The Season Pass (Oct 2026): every season badge this farmer collected, the "Seasons" row.
   seasons:seasonBadges(mastery?.looks)}});
 }

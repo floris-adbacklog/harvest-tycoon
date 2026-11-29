@@ -62,7 +62,7 @@ test('Most quests done: the distinct quests in the farm\'s claimed list, read on
  assert.match(sql,/add column if not exists quests_done integer not null default 0;\ngrant select \(quests_done\) on public\.player_stats to authenticated;/);
  assert.match(sql,/select count\(distinct q\.value\) into new\.quests_done from jsonb_array_elements\(farm->'claimed'\) q where q\.value#>>'\{\}' ~ whole;/);
  assert.match(readFileSync(new URL('../src/leaderboard.js',import.meta.url),'utf8'),/fields=\[\.\.\.BOARD_FIELDS,\.\.\.\(config\.good\?\['goods_made'\]:BOARD_FIELDS\.includes\(category\)\?\[\]:\[category\]\)\]/,'the board reads its own column');
- assert.match(read('supabase/functions/farm-api/player-profile-service.js'),/'estate_projects','quests_done','currency','villagers_helped','village_events_finished'\]/,'the profile reads the same column, and the village page its two');
+ assert.match(read('supabase/functions/farm-api/player-profile-service.js'),/'estate_projects','quests_done','currency','villagers_helped','village_events_finished','ships_sent','harbour_events_finished'\]/,'the profile reads the same column, and the village page its two');
 });
 
 // 3 Oct 2026: the admins are on no board, the moderators are; an admin looking at a board has no "Your rank".

@@ -51,7 +51,7 @@ const foldChevron='<svg class="farmer-fold-chevron" viewBox="0 0 24 24" aria-hid
 // name in its colour, the title, then chips for the level, online, the family and your VIP time, the dates in one quiet line), the
 // buttons as one compact row under it (yours: My farmer and Share my farm; someone else's: Send message, Invite, Report and Block),
 // the stat pages as compact chips, the medals in a fold (data-fold, kept open through the refresh: keepFolds) and the seasons small.
-export function renderPlayerProfile(player,now=Date.now(),{statPage=0,self=false,village=false}={}){
+export function renderPlayerProfile(player,now=Date.now(),{statPage=0,self=false,village=false,harbour=false}={}){
  const family=player.family,emblem=family?.emblem!=null?{color:emblemColor(family.emblem),inner:emblemInner(family.emblem),own:Boolean(customEmblemPath(family.emblem))}:null;
  const badges=player.badges??[],mastered=masteryByCrop(badges);
  // The Season Pass's looks (Oct 2026, public/look-marks.js): a background behind the face and name, a frame around the face, the name's
@@ -59,7 +59,7 @@ export function renderPlayerProfile(player,now=Date.now(),{statPage=0,self=false
  const bg=lookBackground(player.look),color=lookColor(player.look),dates=`${since(player.memberSince)}${lastOnline(player.lastOnline,player.online)}`;
  return `<div class="farmer-identity${bg?' has-look-bg':''}"${bg?` style="--look-bg:url('${bg}')"`:''}><div class="farmer-avatar" aria-hidden="true">${framed(player.look,`<img class="farmer-avatar-img" src="${playerAvatar(player.avatarId).src}" alt="" width="384" height="384" decoding="async" draggable="false">`)}</div><div class="farmer-identity-copy"><h3><span class="farmer-profile-name"${color?` style="color:${esc(color)}"`:''}>${ownWords(player.username)}</span>${vipBadge(player.vipExpiresAt,now)}${lookBadge(player.look)}</h3>${lookTitle(player.look)}<div class="farmer-identity-meta"><span class="farmer-level">${art('xp')}Level ${fmt(player.level)}</span>${presence(player.online)}${familyCard(family,emblem)}${self?vipBadge(player.vipExpiresAt,now,true):''}</div>${dates?`<div class="farmer-dates">${dates}</div>`:''}</div></div>
  <div class="farmer-actions">${self?'<div class="farmer-own-actions"><div class="farmer-mine" data-my-farmer hidden></div><div class="farmer-share" data-farmer-share hidden></div></div>':''}<div class="farmer-chat" data-farmer-chat hidden></div><div class="farmer-invite" data-farmer-invite hidden></div>${self?'':'<div class="farmer-visit" data-farmer-visit hidden></div>'}</div>
- ${renderStatPages(player,now,statPage,{village})}
+ ${renderStatPages(player,now,statPage,{village,harbour})}
  <details class="farmer-badges farmer-fold" data-fold="medals"><summary><h3 class="farmer-section-title">Medals</h3><span class="farmer-fold-count">${badges.length} / ${Object.keys(CROPS).length*MASTERY_TIERS.length} medals</span>${foldChevron}</summary><div class="farmer-fold-body">${mastered.length?`<div class="farmer-badge-grid">${mastered.map(masteryCard).join('')}</div>${mastered.length<Object.keys(CROPS).length?`<p class="farmer-badge-more">${Object.keys(CROPS).length-mastered.length} more crops to master</p>`:''}`:'<p class="farmer-empty">Every harvest is a step towards a first medal.</p>'}</div></details>${seasonRow(player.seasons)}`;
 }
 // The badges of the seasons this farmer collected (the Season Pass), oldest first.
@@ -108,7 +108,7 @@ const adminGrantItemOptions=`<option value="">None</option><optgroup label="Crop
 // players, closes a dialog or leaves the page. Late responses cannot reopen it.
 // showBoard(category) opens the leaderboard on that board (src/ui.js): a tap on a stat with its own board. village() says whether the
 // viewer has the Village boards (20 Oct 2026, src/ui.js villageShown): only then a farmer from level 100 has the page "In the village".
-export function createPlayerProfiles(bridge,{showBoard,village}={}){
+export function createPlayerProfiles(bridge,{showBoard,village,harbour}={}){
  const board=document.getElementById('leaderboard-dialog');
  const search=document.createElement('section');search.className='farmer-search';search.setAttribute('aria-label','Player search');
  search.innerHTML='<label for="farmer-search-input">Find a farmer</label><div class="farmer-search-control"><input id="farmer-search-input" type="search" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Search by player name…" aria-describedby="farmer-search-status"><button type="button" class="small-button" id="farmer-search-clear" hidden>Clear</button></div><p id="farmer-search-status" role="status">Enter at least 2 characters to search all farmers.</p><div id="farmer-search-results"></div>';
@@ -308,7 +308,7 @@ export function createPlayerProfiles(bridge,{showBoard,village}={}){
  }
  // The farmer's page from a server answer (or the last one, while the newest loads).
  function paint(id,data){
-  clockOffset=Number.isFinite(data.serverNow)?data.serverNow-Date.now():0;keepFolds(content,renderPlayerProfile(data.playerProfile,Date.now()+clockOffset,{statPage,self:id===bridge.playerId,village:Boolean(village?.())}));refreshVipBadges(dialog,Date.now()+clockOffset);
+  clockOffset=Number.isFinite(data.serverNow)?data.serverNow-Date.now():0;keepFolds(content,renderPlayerProfile(data.playerProfile,Date.now()+clockOffset,{statPage,self:id===bridge.playerId,village:Boolean(village?.()),harbour:Boolean(harbour?.())}));refreshVipBadges(dialog,Date.now()+clockOffset);
   // The stat pages keep the page you were on when the profile refreshes (every 30 seconds).
   bindStatPages(content,{page:statPage,onPage:page=>{statPage=page;},onBoard:key=>showBoard?.(key)});
   profileUsername=data.playerProfile.username;showInvite(data.playerProfile);showVisit(data.playerProfile);showMyFarmer(id);showShare(id);
